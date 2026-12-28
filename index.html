@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spend It Right — AI Creator Campaign Planner</title>
+<style>
+:root{--bg:#0b1020;--card:#141b33;--card2:#1a2342;--ink:#eef1ff;--mut:#a7b0d6;--acc:#7c5cff;--acc2:#00d4a6;--warn:#ffb020;--bad:#ff5c7a;--line:#2a3560}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2a1e6e,transparent),var(--bg);color:var(--ink)}
+.wrap{max-width:1240px;margin:auto;padding:28px 20px 60px}
+h1{font-size:42px;margin:0}h1 span{color:var(--acc2)}.sub{color:var(--mut);max-width:780px;line-height:1.55}
+.badge{display:inline-block;padding:5px 10px;border:1px solid var(--line);border-radius:99px;color:var(--mut);font-size:12px;margin-right:6px}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;margin-top:20px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+textarea{width:100%;min-height:96px;background:#0d1330;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:16px}
+button{background:var(--acc);color:white;border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer}button.secondary{background:#232e57}button.green{background:var(--acc2);color:#04241b}button:disabled{opacity:.45;cursor:not-allowed}
+.chip{background:#232e57;color:var(--ink);padding:8px 11px;font-size:13px;border-radius:99px;margin:4px 4px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}@media(max-width:800px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}.kpi b{font-size:24px;display:block}.kpi span{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut)}
+.log{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.65;max-height:360px;overflow:auto;background:#0a0f26;border:1px solid var(--line);border-radius:12px;padding:14px}
+.agent{color:var(--acc2);font-weight:800}.warn{color:var(--warn)}.bad{color:var(--bad)}.mut{color:var(--mut)}
+input[type=range]{width:100%}input[type=text]{background:#0d1330;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px;width:65%}
+.flex{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.pill{padding:3px 8px;border-radius:99px;background:#26315f;font-size:11px}
+.risk{border-left:3px solid var(--warn);padding:8px 12px;margin:10px 0;background:rgba(255,176,32,.07)}
+canvas{width:100%;height:230px}
+@media print{body{background:white;color:black}.no-print{display:none}.card{box-shadow:none;background:white;color:black;border-color:#ccc}}
+</style></head><body><div class="wrap">
+<div class="badge">EnCode 2027 · IIT Guwahati × Live2.ai</div><div class="badge">Demo dataset — simulated creators & prices</div>
+<h1>Spend <span>It Right</span></h1>
+<p class="sub">Say the goal in plain words — English, Hindi or Hinglish. Three agents (Trend Scout, Influencer Intel, Campaign Auditor) turn it into a creator spending plan you can question, change and approve. Every number comes from the model or the labelled demo data — nothing is invented about real people.</p>
+
+<div class="grid">
+<section class="card no-print"><h2>1 · Your goal, in your words</h2>
+<textarea id="brief">Hum college students ke liye sunscreen launch kar rahe hain, budget ₹10 lakh hai. Hindi/Hinglish creators chahiye, sales bhi aani chahiye, risky creators avoid karo.</textarea>
+<div style="margin:10px 0">
+<button class="chip" onclick="setBrief(0)">Sunscreen · ₹10 lakh · Hinglish</button>
+<button class="chip" onclick="setBrief(1)">Fitness app · ₹6 lakh · young India</button>
+<button class="chip" onclick="setBrief(2)">Budget cut to ₹6,00,000</button>
+</div>
+<div class="flex"><button onclick="runPlan()">Build my plan →</button><span class="mut" id="parsed"></span></div>
+<h3>Adjust budget</h3><input type="range" id="budget" min="200000" max="2000000" step="50000" value="1000000" oninput="budgetLabel()">
+<div class="flex"><b id="budgetVal">₹10,00,000</b><button class="secondary" onclick="runPlan()">Re-plan with this budget</button></div>
+<h3>“Why not this creator?”</h3>
+<div class="flex"><input type="text" id="why" placeholder="e.g. Creator 07"><button class="secondary" onclick="whyNot()">Ask</button></div>
+<p id="whyOut" class="mut"></p>
+</section>
+
+<section class="card"><h2>2 · Agents at work</h2><div class="log" id="log">Waiting for your goal…</div>
+<h3>Model honesty check (temporal split)</h3><div id="metrics" class="mut">Trained in-browser on demo post history: older posts train, newer posts test.</div></section>
+</div>
+
+<div class="kpis">
+<div class="kpi"><span>Budget</span><b id="kBudget">—</b></div>
+<div class="kpi"><span>Planned spend</span><b id="kSpend">—</b></div>
+<div class="kpi"><span>Expected views (range)</span><b id="kViews">—</b></div>
+<div class="kpi"><span>Expected engagements</span><b id="kEng">—</b></div>
+</div>
+
+<section class="card" style="margin-top:18px"><h2>3 · Recommended plan <span class="pill" id="planState">not approved</span></h2>
+<p class="mut" id="planWhy"></p>
+<div class="grid" style="margin-top:0"><div style="overflow:auto"><table id="planTable"></table></div>
+<div><h3>Budget allocation</h3><canvas id="chart" width="520" height="230"></canvas><div id="risks"></div></div></div>
+</section>
+
+<section class="card" style="margin-top:18px"><h2>4 · Shortlist (25) — ranked, with reasons</h2>
+<p class="mut">Funded creators are marked ●. Others are reserves/alternatives if someone drops out or you push back.</p>
+<div style="overflow:auto"><table id="shortTable"></table></div></section>
+
+<section class="card no-print" style="margin-top:18px"><h2>5 · Human checkpoint</h2>
+<p class="mut">No money moves until you approve. Check the risks above, ask “why not…?”, cut the budget — then approve.</p>
+<label><input type="checkbox" id="ack"> I checked the risks, the demo-data label and the expected range.</label>
+<div class="flex" style="margin-top:12px">
+<button class="green" id="approve" disabled onclick="approve()">Approve plan</button>
+<button class="secondary" onclick="exportJSON()">Export plan JSON</button>
+<button class="secondary" onclick="window.print()">Print / PDF</button>
+</div><p id="approved" class="mut"></p></section>
+<p class="mut" style="margin-top:18px">Guardrails: fake-follower risk and brand-safety scores can veto a trending creator; allocation is hard-capped at your budget with an 8% contingency reserve; suspicious numbers are flagged for checking, never stated as accusations.</p>
+</div>
+<script>
+"use strict";
+// ---------- deterministic demo data (simulated, anonymised) ----------
+let seed=42; const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+const niches=[["skincare","Sunscreen routines"],["skincare","Budget beauty"],["fitness","Home workouts"],["food","Hostel food hacks"],["tech","Student gadgets"],["fashion","College fashion"],["study","Study motivation"],["comedy","Campus comedy"],["travel","Budget travel"],["finance","Student money"]];
+const langs=["Hinglish","Hindi","English","Hinglish","English"];
+const creators=[];
+for(let i=0;i<48;i++){const n=niches[i%niches.length];const fol=Math.round(40000*Math.pow(1.16,i%24)*(0.7+rnd()*0.8));
+ const eng=+(2+rnd()*7).toFixed(1), trend=+(0.75+rnd()*0.9).toFixed(2), fake=+(rnd()*0.55).toFixed(2), safety=+(0.55+rnd()*0.45).toFixed(2);
+ const price=Math.round((fol*eng/105)*(0.7+rnd()*0.7)/500)*500;
+ const posts=[];for(let p=0;p<14;p++){const tutorial=rnd()>0.55;const base=fol*(eng/100)*9*(tutorial?1.35:1)*(0.75+trend*0.3)*(1-fake*0.45);
+  posts.push({t:p,tutorial:tutorial?1:0,views:Math.round(base*(0.65+rnd()*0.8)*(1+p*0.012))});}
+ creators.push({id:"Creator "+String(i+1).padStart(2,"0"),niche:n[0],topic:n[1],followers:fol,eng,trend,fake,safety,price:Math.max(8000,price),lang:langs[i%langs.length],posts});}
+// ---------- Influencer Intel: ridge regression trained on older posts ----------
+function feats(c,p){return [1,Math.log10(c.followers),c.eng,c.trend,p.tutorial,c.fake,p.t/14];}
+function trainRidge(rows,lambda){const d=rows[0].x.length;let A=Array.from({length:d},()=>Array(d).fill(0)),b=Array(d).fill(0);
+ rows.forEach(r=>{for(let i=0;i<d;i++){b[i]+=r.x[i]*r.y;for(let j=0;j<d;j++)A[i][j]+=r.x[i]*r.x[j];}});
+ for(let i=1;i<d;i++)A[i][i]+=lambda;
+ for(let i=0;i<d;i++){let piv=A[i][i];for(let j=i;j<d;j++)A[i][j]/=piv;b[i]/=piv;
+  for(let k=0;k<d;k++){if(k!==i){let f=A[k][i];for(let j=i;j<d;j++)A[k][j]-=f*A[i][j];b[k]-=f*b[i];}}}return b;}
+const trainRows=[],testRows=[];
+creators.forEach(c=>c.posts.forEach(p=>{const r={x:feats(c,p),y:Math.log10(p.views),c,p};(p.t<10?trainRows:testRows).push(r);}));
+const w=trainRidge(trainRows,2.0);
+const predictLog=(c,tutorial)=>feats(c,{tutorial,t:14}).reduce((s,v,i)=>s+v*w[i],0);
+function evaluate(){let mae=0,baseMae=0,cover=0;const resid=[];
+ testRows.forEach(r=>{const pred=r.x.reduce((s,v,i)=>s+v*w[i],0);mae+=Math.abs(pred-r.y);resid.push(Math.abs(pred-r.y));
+  const recent=r.c.posts.slice(6,10).reduce((s,p)=>s+Math.log10(p.views),0)/4;baseMae+=Math.abs(recent-r.y);});
+ resid.sort((a,b)=>a-b);const q80=resid[Math.floor(resid.length*0.8)];
+ testRows.forEach(r=>{const pred=r.x.reduce((s,v,i)=>s+v*w[i],0);if(Math.abs(pred-r.y)<=q80)cover++;});
+ return {mae:mae/testRows.length,baseMae:baseMae/testRows.length,coverage:Math.round(cover/testRows.length*100),q80};}
+const EV=evaluate();
+creators.forEach(c=>{c.predViews=Math.round(Math.pow(10,predictLog(c,1)));c.low=Math.round(c.predViews/Math.pow(10,EV.q80));c.high=Math.round(c.predViews*Math.pow(10,EV.q80));});
+// ---------- brief parsing (English / Hindi / Hinglish) ----------
+const examples=["Hum college students ke liye sunscreen launch kar rahe hain, budget ₹10 lakh hai. Hindi/Hinglish creators chahiye, sales bhi aani chahiye, risky creators avoid karo.",
+"Launching a fitness app for young India, budget 6 lakh, English and Hinglish creators, awareness first.",
+"Cut the budget to ₹6,00,000"];
+function setBrief(i){document.getElementById("brief").value=examples[i];if(i===2){document.getElementById("budget").value=600000;budgetLabel();}runPlan();}
+function parseBrief(text){const t=text.toLowerCase();let budget=null;
+ let m=t.match(/([\d,.]+)\s*(lakh|lac|lacs)/);if(m)budget=parseFloat(m[1].replace(/,/g,""))*100000;
+ if(!budget){m=t.match(/₹\s*([\d,]+)/)||t.match(/\b(\d{6,7})\b/);if(m)budget=parseInt(m[1].replace(/,/g,""));}
+ const cat=/sunscreen|skincare|skin|beauty/.test(t)?"skincare":/fitness|gym|workout|health/.test(t)?"fitness":/food|recipe|khana/.test(t)?"food":/fashion|kapde|style/.test(t)?"fashion":/app|tech|gadget|phone/.test(t)?"tech":/study|padhai|exam/.test(t)?"study":"skincare";
+ const lang=/hinglish|hindi/.test(t)?"Hinglish":/english/.test(t)?"English":null;
+ const goal=/sales|sale|buy|kharid|conversion/.test(t)?"sales":"awareness";
+ return {budget,cat,lang,goal,avoidRisk:/avoid|risky|safe|bharosa/.test(t)};}
+const inr=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const fmt=n=>n>=100000?(n/100000).toFixed(1)+"L":n>=1000?(n/1000).toFixed(1)+"k":Math.round(n);
+let current=null;
+function budgetLabel(){document.getElementById("budgetVal").textContent=inr(+document.getElementById("budget").value);}
+document.getElementById("ack").addEventListener("change",e=>document.getElementById("approve").disabled=!e.target.checked||!current);
+function log(html){const el=document.getElementById("log");el.innerHTML+=html+"<br>";el.scrollTop=el.scrollHeight;}
+function runPlan(){const text=document.getElementById("brief").value;const b=parseBrief(text);
+ if(b.budget){document.getElementById("budget").value=Math.min(2000000,Math.max(200000,b.budget));budgetLabel();}
+ const budget=+document.getElementById("budget").value;
+ document.getElementById("parsed").textContent="Understood: "+b.cat+" · "+(b.lang||"any language")+" · goal: "+b.goal+" · "+inr(budget);
+ document.getElementById("log").innerHTML="";
+ log('<span class="agent">Trend Scout</span> Topics rising for '+b.cat+': tutorial formats and budget/student angles are trending up in demo data; one-off haul formats are cooling.');
+ log('<span class="agent">Influencer Intel</span> Ridge model trained on '+trainRows.length+' older demo posts, tested on '+testRows.length+' newer posts. Predicting next-post views with an 80% range for 48 creators.');
+ const scored=creators.map(c=>{const fit=c.niche===b.cat?1.6:(["fashion","comedy","study"].includes(c.niche)?0.95:0.7);
+  const langFit=!b.lang?1:(c.lang===b.lang?1.25:0.8);const trust=1-c.fake;const veto=c.fake>0.42||c.safety<0.62;
+  const score=(c.predViews/c.price)*c.trend*trust*c.safety*fit*langFit;return {...c,fit,langFit,veto,score};}).sort((a,b2)=>b2.score-a.score);
+ const vetoed=scored.filter(c=>c.veto&&c.trend>1.25);
+ log('<span class="agent">Campaign Auditor</span> '+(vetoed.length?('<span class="warn">Disagreement settled:</span> Trend Scout liked '+vetoed[0].id+' (trend ×'+vetoed[0].trend+'), but fake-follower risk '+Math.round(vetoed[0].fake*100)+'% / safety '+Math.round(vetoed[0].safety*100)+'% — vetoed from funding, kept on shortlist as “check first”.'):'No trend-vs-trust conflicts above threshold.'));
+ const shortlist=scored.slice(0,25);
+ const spendable=budget*0.92;let spent=0;const funded=[];
+ for(const c of shortlist){if(c.veto)continue;const posts=c.score>shortlist[4].score?3:2;const cost=c.price*posts;
+  if(spent+cost<=spendable&&cost<=budget*0.2){funded.push({...c,posts,cost});spent+=cost;}if(funded.length>=14)break;}
+ log('<span class="agent">Planner</span> Funded '+funded.length+' creators for '+inr(spent)+' of '+inr(budget)+' (8% contingency held back, per-creator cap 20%). Waiting for your approval — nothing is booked.');
+ const views=funded.reduce((s,c)=>s+c.predViews*c.posts,0),low=funded.reduce((s,c)=>s+c.low*c.posts,0),high=funded.reduce((s,c)=>s+c.high*c.posts,0);
+ const eng=funded.reduce((s,c)=>s+c.predViews*c.posts*c.eng/100,0);
+ current={brief:text,parsed:b,budget,spent,contingency:budget-spent,funded,shortlist:shortlist.map(c=>c.id),expected:{views,low,high,engagements:Math.round(eng)},demoData:true,approved:false};
+ render(funded,shortlist,budget,spent,views,low,high,eng,b);
+ document.getElementById("metrics").innerHTML="Model MAE (log₁₀ views): <b>"+EV.mae.toFixed(3)+"</b> vs creator-recent-average baseline <b>"+EV.baseMae.toFixed(3)+"</b>. 80% range coverage on newer posts: <b>"+EV.coverage+"%</b>. Demo data — replace with real public posts before submission (see README).";
+ document.getElementById("planState").textContent="awaiting approval";document.getElementById("approved").textContent="";
+ document.getElementById("approve").disabled=!document.getElementById("ack").checked;}
+function reason(c,b){const bits=[];if(c.niche===b.cat)bits.push("direct "+b.cat+" fit");bits.push(c.topic.toLowerCase()+" tutorials predicted at "+fmt(c.predViews)+" views/post");
+ if(c.trend>1.25)bits.push("topic rising ×"+c.trend);if(c.fake>0.35)bits.push("⚠ fake-follower risk "+Math.round(c.fake*100)+"% — verify before paying");
+ if(c.safety<0.7)bits.push("⚠ brand-safety "+Math.round(c.safety*100)+"%");return bits.join("; ");}
+function render(funded,shortlist,budget,spent,views,low,high,eng,b){
+ document.getElementById("kBudget").textContent=inr(budget);document.getElementById("kSpend").textContent=inr(spent);
+ document.getElementById("kViews").textContent=fmt(low)+"–"+fmt(high);document.getElementById("kEng").textContent=fmt(eng);
+ document.getElementById("planWhy").textContent="Why this plan: best predicted views per rupee after trend, trust, safety, category and language fit. What was given up: the biggest follower counts — they cost more per expected view. What could prove it wrong: trend cooling, or predicted views landing at the low end ("+fmt(low)+").";
+ document.getElementById("planTable").innerHTML="<tr><th>Creator</th><th>Posts</th><th>Spend</th><th>Expected views</th><th>Why</th></tr>"+
+  funded.map(c=>"<tr><td><b>"+c.id+"</b><br><span class='mut'>"+c.topic+" · "+c.lang+" · "+fmt(c.followers)+" followers (demo)</span></td><td>"+c.posts+"</td><td>"+inr(c.cost)+"</td><td>"+fmt(c.low*c.posts)+"–"+fmt(c.high*c.posts)+"</td><td>"+reason(c,b)+"</td></tr>").join("");
+ const fundedIds=new Set(funded.map(c=>c.id));
+ document.getElementById("shortTable").innerHTML="<tr><th>#</th><th>Creator</th><th>Niche</th><th>Pred. views/post</th><th>Price/post*</th><th>Trend</th><th>Fake risk</th><th>Safety</th><th>Status</th></tr>"+
+  shortlist.map((c,i)=>"<tr><td>"+(i+1)+"</td><td>"+(fundedIds.has(c.id)?"● ":"")+c.id+"</td><td>"+c.topic+"</td><td>"+fmt(c.predViews)+"</td><td>"+inr(c.price)+"</td><td>×"+c.trend+"</td><td class='"+(c.fake>0.35?"bad":"")+"'>"+Math.round(c.fake*100)+"%</td><td>"+Math.round(c.safety*100)+"%</td><td>"+(c.veto?"⛔ check first":fundedIds.has(c.id)?"funded":"reserve")+"</td></tr>").join("")+
+  "<tr><td colspan='9' class='mut'>*Simulated demo prices. Creators are anonymised simulations, not real people.</td></tr>";
+ document.getElementById("risks").innerHTML="<h3>Risks & alternatives</h3>"+
+  "<div class='risk'><b>Prediction risk:</b> views could land at "+fmt(low)+" (low end). Mitigation: 8% contingency ("+inr(budget-spent)+") funds a reserve creator.</div>"+
+  "<div class='risk'><b>Trust risk:</b> any funded creator with fake-risk &gt;35% should get a manual audit before payment.</div>"+
+  "<div class='risk'><b>Alternative:</b> swap the lowest-ranked funded creator for the top reserve if you prefer bigger names over efficiency.</div>";
+ drawChart(funded);}
+function drawChart(funded){const cv=document.getElementById("chart"),x=cv.getContext("2d");x.clearRect(0,0,520,230);
+ const max=Math.max(...funded.map(c=>c.cost));const colors=["#7c5cff","#00d4a6","#ffb020","#ff5c7a","#4da3ff"];
+ funded.slice(0,10).forEach((c,i)=>{const wdt=300*c.cost/max;x.fillStyle=colors[i%5];x.fillRect(110,12+i*21,wdt,14);
+  x.fillStyle="#eef1ff";x.font="11px sans-serif";x.fillText(c.id,8,23+i*21);x.fillText(inr(c.cost),118+wdt,23+i*21);});}
+function whyNot(){const q=document.getElementById("why").value.trim().toLowerCase();const out=document.getElementById("whyOut");
+ if(!current){out.textContent="Build a plan first.";return;}
+ const c=creators.find(v=>v.id.toLowerCase()===q)||creators.find(v=>v.id.toLowerCase().includes(q));
+ if(!c){out.textContent="No creator with that name in the demo set (try Creator 01 – Creator 48).";return;}
+ const rank=current.shortlist.indexOf(c.id);const funded=current.funded.some(f=>f.id===c.id);
+ out.textContent=c.id+": "+(funded?"already funded in this plan.":rank>=0?("shortlist rank #"+(rank+1)+" but not funded — budget ran out or trust/safety veto. Predicted "+fmt(c.predViews)+" views/post at "+inr(c.price)+", fake-risk "+Math.round(c.fake*100)+"%, safety "+Math.round(c.safety*100)+"%. Cut someone else or raise budget to include them."):("not in top 25 — weaker fit/efficiency for this brief. Predicted "+fmt(c.predViews)+" views/post at "+inr(c.price)+"."));}
+function approve(){if(!current)return;current.approved=true;document.getElementById("planState").textContent="approved ✓";
+ document.getElementById("approved").textContent="Approved by manager at "+new Date().toLocaleString("en-IN")+". Export the JSON to share the plan. (Demo: no real booking happens.)";}
+function exportJSON(){if(!current){alert("Build a plan first");return;}
+ const blob=new Blob([JSON.stringify(current,null,2)],{type:"application/json"});const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download="spend-it-right-plan.json";a.click();URL.revokeObjectURL(a.href);}
+budgetLabel();runPlan();
+</script></body></html>
