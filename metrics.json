@@ -1,0 +1,69 @@
+{
+  "creators": 89,
+  "rows": 2491,
+  "train": 1629,
+  "test": 773,
+  "model_mae": 0.134,
+  "blend_mae": 0.131,
+  "baseline_mae": 0.133,
+  "q80": 0.199,
+  "coverage_pct": 81,
+  "weights": [
+    0.3112,
+    0.2653,
+    0.7052,
+    0.0343,
+    -0.0572,
+    -0.0232,
+    0.0081,
+    0.0146,
+    -0.0319,
+    0.1027,
+    0.0698,
+    0.0408,
+    -0.032,
+    0.0076,
+    -0.0316,
+    -0.1216,
+    -0.0184
+  ],
+  "categories": [
+    "Automobile",
+    "Blog",
+    "Comedy",
+    "Entertainment",
+    "Food",
+    "Informative",
+    "News",
+    "Science",
+    "Tech",
+    "VideoGames"
+  ],
+  "worst_creators": [
+    {
+      "creator": "Creator 64",
+      "mae": 0.572,
+      "test_posts": 5
+    },
+    {
+      "creator": "Creator 74",
+      "mae": 0.512,
+      "test_posts": 8
+    },
+    {
+      "creator": "Creator 16",
+      "mae": 0.354,
+      "test_posts": 9
+    },
+    {
+      "creator": "Creator 52",
+      "mae": 0.272,
+      "test_posts": 8
+    },
+    {
+      "creator": "Creator 37",
+      "mae": 0.265,
+      "test_posts": 9
+    }
+  ]
+}

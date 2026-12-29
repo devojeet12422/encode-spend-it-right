@@ -1,0 +1,31 @@
+{
+  "plan": {
+    "budget": 1000000,
+    "funded_creators": 8,
+    "funded_spend": 894500,
+    "funded_actual_views": 10071994,
+    "funded_views_per_rupee": 11.26,
+    "most_followed_creators": 6,
+    "most_followed_spend": 910500,
+    "most_followed_actual_views": 10619775,
+    "most_followed_views_per_rupee": 11.66,
+    "funded": [
+      "Creator 30 x1",
+      "Creator 16 x2",
+      "Creator 26 x2",
+      "Creator 66 x1",
+      "Creator 84 x2",
+      "Creator 20 x2",
+      "Creator 44 x2",
+      "Creator 07 x1"
+    ],
+    "vetoed": 12
+  },
+  "llm_baseline": {
+    "sample": 30,
+    "llm_mae": 0.157,
+    "blend_mae_on_sample": 0.153,
+    "recent_mae_on_sample": 0.161,
+    "method": "LLM (Muse) guessed views from features only (followers, prior mean views, category, length, title words, captions); actuals in separate key file, unseen at guess time"
+  }
+}
