@@ -38,9 +38,15 @@ python3 -m http.server 8000   # then open http://localhost:8000
   reported in the PDF — do not claim it until measured.
 - Confidence: 80% prediction range from test residuals; in-app coverage is
   reported on the newer posts.
-- Plan test (brief check #4): compare funded picks vs most-followed creators
-  on later posts at the same budget — implement in the report using
-  `train_model.py` output before submission.
+- Plan test (brief check #4), run 29 Dec 2026 on synthetic demo data
+  (`evaluate_plan.py`, ₹10 lakh budget, scored on later posts):
+  funded plan 14 creators / ₹7,86,000 / 11.76M actual views vs
+  most-followed 8 creators / ₹9,10,500 / 13.24M views. Views/rupee
+  14.97 vs 14.54 — funded plan slightly more efficient, fewer total
+  views. Both numbers reported; rerun on real data before claiming.
+- Demo metrics (`train_model.py demo_posts.csv`): 480 train / 192 test
+  posts, model MAE 0.086 vs recent-average baseline 0.117 (log₁₀ views),
+  80% range half-width 0.146, coverage 80%.
 
 ## ⚠️ Demo data honesty (read before submitting)
 
@@ -73,10 +79,11 @@ works offline. **That alone will not satisfy the judges.** Before submitting:
 
 Round 1 submission is a single ZIP containing:
 
-- [ ] GitHub repository link (documented code + system design + reproduce steps)
-- [ ] PDF presentation/report (brief says up to 5 pages: data, model, test
-      results, limits)
-- [ ] Live prototype link (deploy `index.html`, e.g. GitHub Pages)
+- [x] GitHub repository link: https://github.com/devojeet12422/encode-spend-it-right
+- [x] PDF report draft (4 pages): `encode-round1-proposal.pdf`
+      (regenerate with `python3 make_pdf.py`; update metrics on real data)
+- [ ] Live prototype link: https://devojeet12422.github.io/encode-spend-it-right/
+      (enable GitHub Pages on repo main branch, verify signed-out)
 - [ ] 2-minute demo video: one manager, unclear goal → confident decision
       (suggested script: type Hinglish brief → agents log → disagreement
       veto → "why not Creator 07?" → cut budget to ₹6 lakh → approve → export)
